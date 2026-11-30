@@ -1629,10 +1629,11 @@ tr[data-project-id]{cursor:pointer;} tr[data-project-id]:hover{background:#eef2f
             <div>
                 <h3 style="margin:0;font-size:1.15rem;font-weight:800;color:#064e3b;letter-spacing:-0.02em">รายงานการเรียกเก็บชดเชยค่าบริการทางการแพทย์</h3>
                 <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
-                    <span style="font-size:0.78rem;color:#10b981;font-weight:600">ปีงบประมาณ 2569</span>
+                    <span style="font-size:0.78rem;color:#10b981;font-weight:600">ปีงบประมาณ 2570</span>
                     <span style="color:#d1d5db">|</span>
                     <span id="nhso-last-updated" style="font-size:0.75rem;color:#64748b">กำลังโหลดข้อมูล...</span>
                 </div>
+                <div id="nhso-dq-note" style="display:none;margin-top:6px;font-size:0.74rem;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:6px 10px;line-height:1.55"></div>
             </div>
         </div>
         <button id="btnGenReport" onclick="openReportModal()" style="
@@ -1801,7 +1802,7 @@ tr[data-project-id]{cursor:pointer;} tr[data-project-id]:hover{background:#eef2f
                     <div id="fundChartIcon" style="width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#fff">-</div>
                     <div>
                         <div id="fundChartTitle" style="font-weight:800;font-size:1.1rem;color:#1e293b">-</div>
-                        <div id="fundChartSub" style="font-size:0.78rem;color:#64748b;margin-top:2px">รายได้รายเดือน ปีงบประมาณ 2569</div>
+                        <div id="fundChartSub" style="font-size:0.78rem;color:#64748b;margin-top:2px">รายได้รายเดือน ปีงบประมาณ 2570</div>
                     </div>
                 </div>
                 <button onclick="closeFundChart()" style="background:#f1f5f9;border:none;width:36px;height:36px;border-radius:10px;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;color:#64748b;transition:all .2s" onmouseover="this.style.background='#fee2e2';this.style.color='#ef4444'" onmouseout="this.style.background='#f1f5f9';this.style.color='#64748b'">✕</button>
@@ -1912,7 +1913,7 @@ tr[data-project-id]{cursor:pointer;} tr[data-project-id]:hover{background:#eef2f
 
     <!-- ============== OFC / LGO / Telemed / Kidney (Row-Grid) ============== -->
     <section class="mb-4">
-        <h2 class="section-title">📋 ข้อมูลกองทุนเพิ่มเติม (ต.ค.2568 – มี.ค.2569)</h2>
+        <h2 class="section-title">📋 ข้อมูลกองทุนเพิ่มเติม (<span id="nhso-period-label">ปีงบประมาณ 2570</span>)</h2>
 
         <!-- Summary cards 9 กองทุน ตรงกับตาราง 1-9 -->
         <div class="compact-grid mb-3">
@@ -1956,7 +1957,7 @@ tr[data-project-id]{cursor:pointer;} tr[data-project-id]:hover{background:#eef2f
                 <div class="compact-icon">💼</div>
                 <div class="compact-label">7️⃣ กองทุนอื่นๆ</div>
                 <div class="compact-value" style="color:#64748b" id="nhso-otherfunds-total">-</div>
-                <div class="compact-sub">ปกส/พรบ/กทม/ขสมก</div>
+                <div class="compact-sub">ปกส/พรบ/กทม/ขสมก/ครูเอกชน/รฟท</div>
             </div>
             <div class="compact-card" style="color:#0ea5e9">
                 <div class="compact-icon">🔬</div>
@@ -3000,8 +3001,10 @@ try { lucide.createIcons(); } catch(e) { console.log('lucide not available'); }
 // ===== ERP MODULE =====
 // ==================== CONFIGURATION ====================
 const GS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyyYZaFAU-z5qAs8ZO2TtrfxyRHSMrsVV1QeOyN-xW0wYtWAWnRPqNCiEYLbY9V3yBJYQ/exec';
-const NHSO_BILLING_URL = 'https://script.google.com/macros/s/AKfycbyArHIuQ3DJzu2sanQz88GgaMqz-r6C84YfCfcZr-QV8kCk8gX1ykW6yn70iSppcVLI/exec';
-const BILLING_SHEET_ID = '1RA1fHBfmC1xnkvtPWxtk23PlCP132L-tMqHY-cNoYUM';
+// ★ ปีงบประมาณ 2570: Web App จาก apps-script/Code.gs (อ่านชีต "NHSO DATA SELAPHUM 2570")
+//   Deploy แล้วนำ URL ที่ลงท้าย /exec มาใส่ด้านล่าง (ปีงบ 2569 เดิม: AKfycbyArHIuQ3DJzu2sanQz88GgaMqz-r6C84YfCfcZr-QV8kCk8gX1ykW6yn70iSppcVLI)
+const NHSO_FISCAL_YEAR = 2570;
+const NHSO_BILLING_URL = 'https://script.google.com/macros/s/AKfycbx_yyoCV0PONUepW6R4jIYP_0dkepKBdk5AGQqEN-AouPLT2LaJDfBW_axvORe6gTN2HQ/exec';
 const KPI_SHEET_ID = '16rt6MCNZLIDgS3scM79LmQ_gWAZlRpOPgQ-3xkoAnWM';
 
 // ✅ อัปเดต URL และ Sheet ID ของ TPS ให้ถูกต้อง
@@ -3266,10 +3269,14 @@ async function loadFromGSWebApp() {
     } }
 // ==================== LOAD FROM NHSO BILLING API (17 keys) ====================
 async function loadNHSOBilling() {
-    if (!NHSO_BILLING_URL) return false;
+    if (!NHSO_BILLING_URL) {
+        const el = document.getElementById('nhso-last-updated');
+        if (el) el.textContent = '⚠️ ยังไม่ได้ตั้งค่า Web App ปีงบ ' + NHSO_FISCAL_YEAR + ' — ใส่ URL ที่ค่าคงที่ NHSO_BILLING_URL';
+        return false;
+    }
     try {
  console.log('🔄 กำลังโหลด NHSO Billing จาก:', NHSO_BILLING_URL);
- const resp = await fetch(NHSO_BILLING_URL + '?action=all', { redirect: 'follow' });
+ const resp = await fetch(NHSO_BILLING_URL + '?action=all&fy=' + NHSO_FISCAL_YEAR, { redirect: 'follow' });
  if (!resp.ok) {
  console.error('❌ NHSO HTTP error:', resp.status);
  return false;
@@ -3278,6 +3285,9 @@ async function loadNHSOBilling() {
  if (!json.success) {
  console.error('❌ NHSO API error:', json.error);
  return false;
+ }
+ if (json.fiscalYear && Number(json.fiscalYear) !== NHSO_FISCAL_YEAR) {
+ console.warn('⚠️ Web App ส่งข้อมูลปีงบ', json.fiscalYear, 'แต่แดชบอร์ดตั้งเป็น', NHSO_FISCAL_YEAR);
  }
  nhsoBilling = json;
  console.log('✅ NHSO Billing loaded:', {
@@ -3353,6 +3363,24 @@ function renderNHSOBilling() {
     setText('nhso-hero-ip-pct', pct(ipAmt, totalRemainHero));
     setText('nhso-hero-pp', fmtM(ppAmt));
     setText('nhso-hero-pp-pct', pct(ppAmt, totalRemainHero));
+
+    // ★ FY2570: ช่วงข้อมูล + หมายเหตุคุณภาพข้อมูล
+    var bmAll = (d.smt && d.smt.byMonth) || [];
+    if (bmAll.length) setText('nhso-period-label', bmAll[0].month + (bmAll.length > 1 ? ' – ' + bmAll[bmAll.length - 1].month : '') + ' · ปีงบ ' + (d.fiscalYear || NHSO_FISCAL_YEAR));
+    var q = (d.smt && d.smt.quality) || null, sm = (d.smt && d.smt.summary) || {};
+    var dq = document.getElementById('nhso-dq-note');
+    if (dq && q) {
+        var msgs = [];
+        var dr = q.duplicateRows || [];
+        if (dr.length) {
+            var lo = Math.min.apply(null, dr), hi = Math.max.apply(null, dr);
+            msgs.push('ตัดรายการซ้ำในชีต SMT ' + dr.length + ' แถว' + (hi - lo + 1 === dr.length ? ' (ลำดับ ' + lo + '–' + hi + ')' : '') + ' ไม่นับซ้ำ ' + fmt(q.duplicateNet) + ' บาท');
+        }
+        if (sm.heldPendingCount) msgs.push('ชะลอการโอนคงค้าง ' + fmt(sm.heldPending) + ' บาท (' + sm.heldPendingCount + ' รายการ) · ชะลอแล้วโอนภายหลัง ' + fmtM(sm.heldReleased));
+        if (q.codeFixedItems && q.codeFixedItems.length) msgs.push('คอลัมน์ Fund เป็น #N/A ' + q.codeFixedItems.length + ' แถว จัดกองทุนให้อัตโนมัติ (ควรเพิ่มกองทุนย่อยใหม่ในชีต Pivot)');
+        dq.textContent = '⚠️ ' + msgs.join(' · ');
+        dq.style.display = msgs.length ? 'block' : 'none';
+    }
 
     // Also update ERP Overview Hero (ov_totalRevenue)
     const ovEl = document.getElementById('ov_totalRevenue');
@@ -3605,7 +3633,28 @@ function renderNHSOBilling() {
     }
 
     // 🎯 === 10) Kidney (HD) ===
-    if (d.kidney && d.kidney.months) {
+    if (d.kidney && (!d.kidney.months || !d.kidney.months.length) && d.kidney.items && d.kidney.items.length) {
+        const s = d.kidney.summary || {};
+        setText('nhso-kidney-total', fmt(s.totalComp));
+        setHTML('nhso-kidney-table', `
+            <thead><tr>
+                <th>รหัส</th><th>รายการ (ชีตไต)</th><th class="num">ครั้ง</th><th class="num">ชดเชย (บาท)</th>
+            </tr></thead>
+            <tbody>
+            ${d.kidney.items.map(r => `
+                <tr>
+                    <td>${r.code}</td>
+                    <td>${r.name}</td>
+                    <td class="num">${fmt0(r.count)}</td>
+                    <td class="num">${fmt(r.comp)}</td>
+                </tr>`).join('')}
+            <tr class="total-row">
+                <td colspan="2">รวม</td>
+                <td class="num">${fmt0(s.totalCount)}</td>
+                <td class="num">${fmt(s.totalComp)}</td>
+            </tr>
+            </tbody>`);
+    } else if (d.kidney && d.kidney.months) {
         const s = d.kidney.summary || {};
         setText('nhso-kidney-total', fmt(s.totalComp));
         setHTML('nhso-kidney-table', `
@@ -3637,7 +3686,7 @@ function renderNHSOBilling() {
         var rhVisible = d.rh.months.slice(0, lastIdx + 1);
         setHTML('nhso-rh-table', `
             <thead><tr>
-                <th>เดือน</th><th class="num">ชดเชย (บาท)</th>
+                <th>เดือน</th><th class="num">${d.rh.source === 'SMT' ? 'ยอดโอน SMT กองทุน RH (บาท)' : 'ชดเชย (บาท)'}</th>
             </tr></thead>
             <tbody>
             ${rhVisible.map(r => `
@@ -3691,7 +3740,7 @@ function renderNHSOBilling() {
         setHTML('nhso-otherfunds-table', `
             <thead><tr>
                 <th>เดือน</th><th class="num">ประกันสังคม</th><th class="num">พรบ.</th>
-                <th class="num">กทม.</th><th class="num">ขสมก.</th><th class="num">รวม</th>
+                <th class="num">กทม.</th><th class="num">ขสมก.</th><th class="num">ครูเอกชน</th><th class="num">รฟท.</th><th class="num">รวม</th>
             </tr></thead>
             <tbody>
             ${d.otherFunds.months.map(r => `
@@ -3701,6 +3750,8 @@ function renderNHSOBilling() {
                     <td class="num">${fmt(r.prb)}</td>
                     <td class="num">${fmt(r.bkk)}</td>
                     <td class="num">${fmt(r.bmta)}</td>
+                    <td class="num">${fmt(r.teacher)}</td>
+                    <td class="num">${fmt(r.srt)}</td>
                     <td class="num">${fmt(r.total)}</td>
                 </tr>`).join('')}
             <tr class="total-row">
@@ -3709,6 +3760,8 @@ function renderNHSOBilling() {
                 <td class="num">${fmt(s.totalPrb)}</td>
                 <td class="num">${fmt(s.totalBkk)}</td>
                 <td class="num">${fmt(s.totalBmta)}</td>
+                <td class="num">${fmt(s.totalTeacher)}</td>
+                <td class="num">${fmt(s.totalSrt)}</td>
                 <td class="num">${fmt(s.totalAll)}</td>
             </tr>
             </tbody>`);
@@ -3985,15 +4038,6 @@ async function fetchGoogleSheet(sheetId,sheetName){
  console.error('Error fetching sheet:',sheetName,e);
  return null;
     } }
-async function loadBillingData(){
-    updateSyncUI('syncing');
-    const table=await fetchGoogleSheet(BILLING_SHEET_ID,'');
-    if(!table){updateSyncUI('error');return false}
-    // Parse billing data from sheet
-    billingData.raw=table;
-    updateSyncUI('online');
-    return true;
-}
 async function loadKPIData(){
     const table=await fetchGoogleSheet(KPI_SHEET_ID,KPI_SHEET_NAME);
     if(!table)return false;
@@ -4605,7 +4649,7 @@ function initERP(){
  }
  }
  // ★★★ โหลด NHSO Billing อัตโนมัติ (ไม่ต้อง manual อีกต่อไป) ★★★
- if (NHSO_BILLING_URL) {
+ {
  try {
  const nhsoOk = await loadNHSOBilling();
  if (nhsoOk) {
@@ -5026,7 +5070,8 @@ function showFundChart(code, name, color) {
     if (icon) { icon.textContent = code; icon.style.background = color; }
     var title = document.getElementById('fundChartTitle');
     if (title) title.textContent = name;
-    if (sub) sub.textContent = 'รายได้รายเดือน ปีงบประมาณ 2569';
+    var sub = document.getElementById('fundChartSub');
+    if (sub) sub.textContent = 'รายได้รายเดือน ปีงบประมาณ ' + NHSO_FISCAL_YEAR;
 
     // ★ ดึง monthly data ตาม code
     var d = nhsoBilling;
@@ -5078,12 +5123,7 @@ function showFundChart(code, name, color) {
                 return { month: m.month, value: Number(m.comp) || Number(m.amount) || 0 };
             });
         },
-        'DMHT':function() {
-            if (!d.hcDrug || !d.hcDrug.months) return null;
-            return d.hcDrug.months.map(function(m) {
-                return { month: m.month, value: Number(m.comp) || Number(m.amount) || 0 };
-            });
-        },
+        'DMHT':function() { return d.smt && d.smt.byMonth ? extractFundMonthly(d, 'DMHT') : null; },
         'PH':  function() { return d.smt && d.smt.byMonth ? extractFundMonthly(d, 'PH') : null; },
         'HIV': function() { return d.smt && d.smt.byMonth ? extractFundMonthly(d, 'HIV') : null; },
     };
@@ -5093,8 +5133,13 @@ function showFundChart(code, name, color) {
         monthlyData = fundDataMap[code]();
     }
 
+    // ★ ถ้ายังไม่มี → ใช้ยอดโอน SMT รายเดือนของกองทุนนั้น
+    if ((!monthlyData || !monthlyData.length) && d.smt && d.smt.byMonth) {
+        monthlyData = extractFundMonthly(d, code);
+        if (monthlyData) chartLabel = name + ' — ยอดโอน SMT รายเดือน (บาท)';
+    }
     // ถ้าไม่มี specific data → ใช้ smt.byMonth (ยอดรวมทุกกองทุน) เป็น fallback + แสดง note
-    if (!monthlyData && d.smt && d.smt.byMonth) {
+    if ((!monthlyData || !monthlyData.length) && d.smt && d.smt.byMonth) {
         monthlyData = d.smt.byMonth.map(function(m) { return {month:m.month, value:m.remain||0}; });
         chartLabel = 'SMT คงเหลือรวม (บาท) — ไม่มีข้อมูลรายเดือนเฉพาะกองทุน ' + code;
     }
@@ -5195,8 +5240,13 @@ function showFundChart(code, name, color) {
 
 // Helper: extract monthly from smt.byMonth for a specific fund code (fallback)
 function extractFundMonthly(d, code) {
-    // smt.byMonth ไม่มีแยกกองทุน → ใช้ byFund remain ÷ จำนวนเดือน แทน (estimate)
     if (!d.smt || !d.smt.byMonth) return null;
+    // ★ FY2570: Web App ส่งยอดคงเหลือรายเดือนแยกกองทุนมาใน byMonth[].byFund
+    if (d.smt.byMonth.some(function(m) { return m.byFund; })) {
+        if (!d.smt.byMonth.some(function(m) { return m.byFund && m.byFund[code]; })) return null;
+        return d.smt.byMonth.map(function(m) { return { month: m.month, value: (m.byFund && m.byFund[code]) || 0 }; });
+    }
+    // ข้อมูลรุ่นเก่า: smt.byMonth ไม่มีแยกกองทุน → ใช้ byFund remain ÷ จำนวนเดือน แทน (estimate)
     var fund = (d.smt.byFund || []).find(function(f) { return f.code === code; });
     if (!fund) return null;
     var months = d.smt.byMonth;
@@ -5257,14 +5307,14 @@ function collectNHSOData() {
 }
 
 function buildPrompt(type, customText, data) {
-    var base = 'คุณเป็นนักวิเคราะห์การเงินของโรงพยาบาลเสลภูมิ จังหวัดร้อยเอ็ด ปีงบประมาณ 2569 (ต.ค.2568–มี.ค.2569)\n\nข้อมูลการเรียกเก็บชดเชยค่าบริการทางการแพทย์ (NHSO Billing):\n';
+    var base = 'คุณเป็นนักวิเคราะห์การเงินของโรงพยาบาลเสลภูมิ จังหวัดร้อยเอ็ด ปีงบประมาณ ' + NHSO_FISCAL_YEAR + ' (ต.ค.2568–มี.ค.2569)\n\nข้อมูลการเรียกเก็บชดเชยค่าบริการทางการแพทย์ (NHSO Billing):\n';
     base += JSON.stringify(data, null, 0) + '\n\n';
     if (type === 'summary') {
         return base + 'จงเขียนรายงานสรุปผู้บริหาร (Executive Summary) แบบ bullet-point ภาษาไทย ครอบคลุม:\n1. ภาพรวม: ยอด SMT รวม, จำนวนกองทุน, แนวโน้มรายเดือน\n2. กองทุนที่มียอดสูงสุด 3 อันดับ\n3. จุดสังเกต/ความผิดปกติ\n4. ข้อเสนอแนะสำหรับผู้บริหาร\nความยาว 1-2 หน้า A4 ใช้ภาษาราชการกึ่งทางการ';
     } else if (type === 'detailed') {
         return base + 'จงเขียนรายงานผู้บริหารแบบเต็ม ภาษาไทย ครอบคลุมทั้ง 13 หมวด:\n1.ภาพรวม SMT 2.OP ผู้ป่วยนอก 3.IP ผู้ป่วยใน 4.หญิงตั้งครรภ์ ANC 5.KTP-Claim 6.Telemedicine 7.ไตวาย 8.HC-Drug 9.DMHT 10.OFC 11.LGO 12.กองทุนอื่นๆ 13.สรุปประเด็นสำคัญ\nแต่ละหมวดระบุ: ยอดสะสม, แนวโน้มรายเดือน, จุดสังเกต, ข้อเสนอแนะ\nรูปแบบ bullet-point headings ไม่ใช้ตาราง ภาษาราชการกึ่งทางการ';
     } else if (type === 'compare') {
-        return base + 'จงวิเคราะห์เปรียบเทียบรายเดือน (ต.ค.68–มี.ค.69) ภาษาไทย:\n1. เปรียบเทียบยอด SMT รายเดือน หาแนวโน้ม\n2. กองทุนที่เติบโตมากที่สุด vs ลดลงมากที่สุด\n3. วิเคราะห์ seasonal pattern\n4. พยากรณ์แนวโน้ม 3 เดือนข้างหน้า\n5. ข้อเสนอแนะเชิงกลยุทธ์\nใช้ bullet-point ภาษาราชการกึ่งทางการ';
+        return base + 'จงวิเคราะห์เปรียบเทียบรายเดือน (ต.ค.69 ถึงเดือนล่าสุดที่มีข้อมูล) ภาษาไทย:\n1. เปรียบเทียบยอด SMT รายเดือน หาแนวโน้ม\n2. กองทุนที่เติบโตมากที่สุด vs ลดลงมากที่สุด\n3. วิเคราะห์ seasonal pattern\n4. พยากรณ์แนวโน้ม 3 เดือนข้างหน้า\n5. ข้อเสนอแนะเชิงกลยุทธ์\nใช้ bullet-point ภาษาราชการกึ่งทางการ';
     } else {
         return base + (customText || 'จงวิเคราะห์และเขียนรายงานตามข้อมูลที่ให้ ภาษาไทย');
     }
@@ -5397,11 +5447,12 @@ async function generateWordReport() {
         new D.TextRun({text:'รายงานการเรียกเก็บชดเชยค่าบริการทางการแพทย์', bold:true, font:'TH SarabunPSK', size:40, color:'064e3b'}),
     ]}));
     children.push(new D.Paragraph({alignment:D.AlignmentType.CENTER,spacing:{after:300},children:[
-        new D.TextRun({text:'โรงพยาบาลเสลภูมิ ปีงบประมาณ 2569', bold:true, font:'TH SarabunPSK', size:36, color:'1e293b'}),
+        new D.TextRun({text:'โรงพยาบาลเสลภูมิ ปีงบประมาณ ' + NHSO_FISCAL_YEAR, bold:true, font:'TH SarabunPSK', size:36, color:'1e293b'}),
     ]}));
 
     // ===== 1. ภาพรวม =====
-    children.push(heading('1. ภาพรวมการเรียกเก็บ เดือนเมษายน 2569', 1));
+    var lastSmtMonth = (d.smt && d.smt.byMonth && d.smt.byMonth.length) ? d.smt.byMonth[d.smt.byMonth.length - 1].month : '';
+    children.push(heading('1. ภาพรวมการเรียกเก็บ ' + (lastSmtMonth ? 'ถึงเดือน ' + lastSmtMonth : 'ปีงบประมาณ ' + NHSO_FISCAL_YEAR), 1));
     children.push(bullet('ยอดคงเหลือรวม (SMT โอนเข้าบัญชี): ' + fmt(smtTotal) + ' บาท'));
     children.push(emptyLine());
     children.push(new D.Paragraph({spacing:{before:80},children:[b('สัดส่วนกองทุนหลัก')]}));
@@ -5561,7 +5612,7 @@ async function generateWordReport() {
     var buffer = await D.Packer.toBlob(doc);
     var a = document.createElement('a');
     a.href = URL.createObjectURL(buffer);
-    a.download = 'รายงานการเรียกเก็บ_NHSO_เมษายน2569.docx';
+    a.download = 'รายงานการเรียกเก็บ_NHSO_ปีงบ' + NHSO_FISCAL_YEAR + '.docx';
     a.click();
     URL.revokeObjectURL(a.href);
     console.log('✅ รายงาน Word สร้างเสร็จ');
@@ -7324,7 +7375,7 @@ setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 500);
     const opSub=oS.totalOpae+oS.totalEr+ucepOp+ucepIp+oS.totalAmbul+oS.totalWalkin+oS.totalTtm+oS.totalPc+oS.totalPros;
     const iS=d.ip.summary,aS=d.anc.summary,aM=d.anc.months,cnt=k=>sum(aM,k),kS=d.ktpClaim.summary;
     const lgoTrue=sum(d.lgo.months.filter(m=>m.month!=="รวม"),"total");
-    const oF=d.otherFunds.summary,otherTrue=oF.totalSso+oF.totalPrb+oF.totalBkk+oF.totalBmta;
+    const oF=d.otherFunds.summary,otherTrue=(oF.totalSso||0)+(oF.totalPrb||0)+(oF.totalBkk||0)+(oF.totalBmta||0)+(oF.totalTeacher||0)+(oF.totalSrt||0);
     const last=(d.ip.months[d.ip.months.length-1].month||"").trim().split(/\s+/);
     const monthLabel=(MMAP[last[0]]||last[0]||"")+" 25"+(last[1]||"");
     return {d,byFund,totalRemain,smtNet,totalRecords,fundCount,totalNode,opRemain,ipRemain,ppRemain,oS,ucepOp,ucepIp,opSub,iS,aS,cnt,kS,lgoTrue,oF,otherTrue,monthLabel};
@@ -7397,7 +7448,7 @@ setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 500);
 
     K.push(P(run("รายงานสรุปการเรียกเก็บชดเชยค่าบริการทางการแพทย์",{b:true,sz:T,color:"12335b"}),{align:AlignmentType.CENTER,sa:20}));
     K.push(P(run("โรงพยาบาลเสลภูมิ จังหวัดร้อยเอ็ด",{b:true,sz:SUB}),{align:AlignmentType.CENTER,sa:20}));
-    K.push(P(run("ประจำเดือน"+A.monthLabel+" (ข้อมูลสะสมปีงบประมาณ 2569)"),{align:AlignmentType.CENTER,sa:80}));
+    K.push(P(run("ประจำเดือน"+A.monthLabel+" (ข้อมูลสะสมปีงบประมาณ "+((d.fiscalYear)||2570)+")"),{align:AlignmentType.CENTER,sa:80}));
 
     K.push(head("1. ภาพรวมการเรียกเก็บ เดือน"+A.monthLabel));
     K.push(bul("ยอดคงเหลือรวม (SMT โอนเข้าบัญชี)",f2(A.smtNet)+" บาท"));
@@ -7478,12 +7529,17 @@ setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 500);
     K.push(bul("พรบ.",f2(oF.totalPrb)+" บาท"));
     K.push(bul("กทม.",f2(oF.totalBkk)+" บาท"));
     K.push(bul("ขสมก.",f2(oF.totalBmta)+" บาท"));
+    if(oF.totalTeacher!=null)K.push(bul("ครูเอกชน",f2(oF.totalTeacher)+" บาท"));
+    if(oF.totalSrt!=null)K.push(bul("รฟท.",f2(oF.totalSrt)+" บาท"));
 
     K.push(new Paragraph({border:{top:{style:BorderStyle.SINGLE,size:6,color:"888888"}},spacing:{before:200,after:80}}));
     K.push(P(run("หมายเหตุการตรวจสอบความถูกต้องของข้อมูล",{b:true})));
     K.push(bp("ข้อ 11 (LGO): ตัดแถว \"รวม\" ที่นับซ้ำออก ใช้ผลบวกรายเดือนที่ถูกต้อง"));
     K.push(bp("ข้อ 12 (กองทุนอื่นๆ): ใช้ผลบวกราย กองทุน (แก้แถวเดือนที่บั๊ก) แทน summary รวม"));
     K.push(bp("ตัวเลขและกราฟดึงสดจากแท็บการเรียกเก็บ (NHSO Billing) ตรวจสอบการรวมยอดครบทุกหมวด"));
+    const qq=d.smt&&d.smt.quality;
+    if(qq&&qq.duplicateRows&&qq.duplicateRows.length)K.push(bp("SMT: ตัดแถวที่บันทึกซ้ำ "+qq.duplicateRows.length+" แถว (ไม่นับซ้ำ "+f2(qq.duplicateNet)+" บาท)"));
+    if(d.smt&&d.smt.summary&&d.smt.summary.heldPendingCount)K.push(bp("ชะลอการโอนคงค้าง "+f2(d.smt.summary.heldPending)+" บาท ("+d.smt.summary.heldPendingCount+" รายการ)"));
 
     return new Document({styles:{default:{document:{run:{font:FONT,size:B}}}},sections:[{properties:{page:{margin:{top:1000,bottom:1000,left:1100,right:1100}}},children:K}]});
   }
