@@ -1,0 +1,12 @@
+# ไฟล์ข้อความใช้ LF เสมอ (ไม่ขึ้นกับ core.autocrlf ของแต่ละเครื่อง)
+* text=auto eol=lf
+
+# ไฟล์ไบนารี — ห้ามแปลง
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.xlsx binary
+*.docx binary
