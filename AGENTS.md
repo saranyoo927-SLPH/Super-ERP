@@ -34,21 +34,25 @@
 |---|---|---|---|
 | ภาพรวม ERP (`erp-overview`) | การ์ดดึงค่าจากแท็บอื่นหลังแท็บนั้นโหลดเสร็จ; การ์ด TPS/Risk ถูกแก้โดย `tps_live_patch.js` / `risk_live_patch.js`; การ์ดบุคลากรรอ `D70.hrd` | การ์ดบุคลากร `446`, ป้าย `Q1/2569`, `ก.พ. 2569`, `ต.ค.68–ก.พ.69` อยู่ใน HTML | การ์ด TPS/Risk ไม่มี id — patch หาโดยข้อความใน `.st` |
 | Billing (`erp-billing`) | `NHSO_BILLING_URL?action=all&fy=2570` | ไม่มี (แสดงข้อความเตือน) | **dynamic แล้ว ปี 2570** (ไม่ได้ hardcode) |
-| KPI (`erp-kpi`) | ① `KPI_WEB_APP_URL` (KPI70 — **ยังว่าง**) → ② `GS_WEB_APP_URL?action=all` → ③ gviz ชีต `KPI69` | รายการ KPI 82 ตัวของปี 2569 | dropdown เดือน ต.ค.68–ก.ย.69 hardcode |
-| แผนงบประมาณ (`overview`) | ① `json.budget` จาก KPI70 (**ยังไม่ทำงาน**) → ② `GS_WEB_APP_URL` → ③ gviz `Budget Control` | รายการโครงการ "ปี 2569" | แสดงเฉพาะโครงการ active เรียงยอดใช้จ่าย มาก→น้อย (top 10) |
+| KPI (`erp-kpi`) | ① `KPI_WEB_APP_URL?action=kpi&fy=2570` (KPI70 — **ทำงานแล้ว**) → ② `GS_WEB_APP_URL?action=all` → ③ gviz ชีต `KPI69` | รายการ KPI 82 ตัวของปี 2569 | โหลด KPI70 สำเร็จ → `KPI_MODE_70 = true`, เขียนหัวข้อ/dropdown เดือน (ต.ค. 69–ก.ย. 70) ใหม่, ปิดการคิดคะแนน 1–5 แบบเดิม, แสดงแถบสถานะผ่าน `slpKpiNote()` |
+| แผนงบประมาณ (`overview`) | ① `json.budget` จาก KPI70 (แท็บ `Budget Control70`) → ② `GS_WEB_APP_URL` → ③ gviz `Budget Control` | รายการโครงการ "ปี 2569" | แสดงเฉพาะโครงการ active เรียงยอดใช้จ่าย มาก→น้อย (top 10) · ⚠️ ดูหมายเหตุ `budget.fiscalYear` ในส่วนที่ 4 |
 | TPS Score (`tps-score`) | ① `D70.tps` → ② `TPS__WEB_APP_URL?action=tps` | `renderTPSChartsHardcoded()` ใน `tps_live_patch.js` | วงแหวนสีน้ำเงิน/navy |
 | Risk Score (`risk-score`) | ① `D70.risk` → ② `GS_WEB_APP_URL?action=risk` → ③ gviz | `RISK_FALLBACK` (ต.ค.68–เม.ย.69, รายปี 2562–2569) ใน `risk_live_patch.js` | วงแหวนสีแดงเข้ม |
 | PlanFin (`planfin`) | ① `D70.planfin` → ② `PF_WEBAPP_URL` (**ยังว่าง**) → ③ gviz ชีต `สรุปPlanfin` | ตัวเลข 5 เดือน ต.ค.68–ก.พ.69 ใน `renderPlanFinCharts()` | NI รายเดือน + ผลประเมินผ่าน/ไม่ผ่าน |
-| แผนเงินบำรุง (`finance`) | ① `D70.fin` → ② gviz (`FIN_SHEET_ID`) → ③ `FIN_WEBAPP_URL` | ตัวเลข ต.ค.68–ก.พ.69 | ปุ่มวิเคราะห์ AI + รายงาน Word อยู่ในแท็บนี้ |
-| Unit Cost (`unitcost`) | ① `D70.uc` → ② `UC_WEBAPP_URL` | Q2/2569 จาก `unitcost_update.js` (+ Q4/2568 ใน `UC_Q4`) | ถ้าใช้ fallback `unitcost_update.js` จะเขียนหัวแท็บว่า "Q2/2569 — Live Data" |
+| แผนเงินบำรุง (`finance`) | ① `D70.fin` → ② gviz (`FIN_SHEET_ID`) → ③ `FIN_WEBAPP_URL` | ตัวเลข ต.ค.68–ก.พ.69 | ถ้า `D70.fin.monthsFilled === 0` → `SLP_EMPTY('tab-finance')` + `SLP_EMPTY('erpOvFinance')` แสดง 0 (ไม่ย้อนไปใช้ปีเก่า) |
+| Unit Cost (`unitcost`) | ① `D70.uc` → ② `UC_WEBAPP_URL` | Q2/2569 จาก `unitcost_update.js` (+ Q4/2568 ใน `UC_Q4`) | ถ้า `D70.uc.status==='ok'` แต่ `!ok` (ไม่มีข้อมูล รพ.เสลภูมิ) → `SLP_EMPTY` แท็บ + การ์ดภาพรวม OPD/IPD แสดง 0 · ถ้าใช้ fallback `unitcost_update.js` จะเขียนหัวแท็บว่า "Q2/2569 — Live Data" |
 
 ไฟล์ `.js` ที่ `index.html` โหลด (ท้ายไฟล์): `tps_live_patch.js`, `risk_live_patch.js`, `unitcost_update.js` — **ใช้งานอยู่ทั้ง 3 ไฟล์**
 
-`slpFyNote()` จะแสดงแถบ "ปีงบ …" บนแท็บ TPS/Risk/PlanFin/เงินบำรุง/Unit Cost และแก้เลขปีในหัวข้อให้อัตโนมัติ **เฉพาะเมื่อ Data70 ส่งข้อมูลแท็บนั้นมา** (ไม่ครอบคลุม KPI และแผนงบประมาณ)
+`slpFyNote()` จะแสดงแถบ "ปีงบ …" บนแท็บ TPS/Risk/PlanFin/เงินบำรุง/Unit Cost และแก้เลขปี (และเลข `Q?/25xx` เมื่อมี `src.quarter`) ในหัวข้อให้อัตโนมัติ **เฉพาะเมื่อ Data70 ส่งข้อมูลแท็บนั้นมา** · แท็บ KPI ใช้ `slpKpiNote()` (เรียก `slpFyNote` ภายใน) · แผนงบประมาณยังไม่มีแถบนี้
+
+ระหว่างโหลด สคริปต์ `#slp-zero` ใน `<head>` จะแสดงตัวเลขทุกแท็บเป็น 0 จนคำขอไป Google ทั้งหมดเสร็จ (สูงสุด 45 วินาที) · `window.SLP_EMPTY(el)` = ล็อกพื้นที่นั้นให้เป็น 0 ถาวรเมื่อชีตปีนี้ยังไม่มีข้อมูล
+
+> ⚠️ 1 ธ.ค. 2569 มีการแก้ `index.html` ตรงบน `main` 6 commit — merge เข้า `fy2570` แล้ว (commit `9082d59`) · ต่อจากนี้ให้แก้ใน `fy2570` เท่านั้น
 
 ## 4. GAS Web App (แหล่งข้อมูลสด)
 
-ผลทดสอบ GET `?action=all` เมื่อ 1 ธ.ค. 2569:
+ผลทดสอบ GET (อ่านอย่างเดียว) เมื่อ 1 ธ.ค. 2569:
 
 | ค่าคงที่ใน index.html | URL (`…/macros/s/<ID>/exec`) | ผลทดสอบ |
 |---|---|---|
@@ -58,7 +62,8 @@
 | `GS_WEB_APP_URL` (KPI/Budget/Risk ปี 2569) | `AKfycbyyYZaFAU-z5qAs8ZO2TtrfxyRHSMrsVV1QeOyN-xW0wYtWAWnRPqNCiEYLbY9V3yBJYQ` | ไม่ได้ทดสอบรอบนี้ |
 | `TPS__WEB_APP_URL` | `AKfycbz5crl4ztfJmbtGL9uZr5Zieyr2ILQ2rY4cskDpN1henYWer89iVwAgNQPptZV_hWRbSw` | ไม่ได้ทดสอบรอบนี้ |
 | `FIN_WEBAPP_URL` | `AKfycbxbeytZWxq5Twiw-UEXaoIv4-Z5lW0-U8rHM16w2QKk5_BNRxIPsIifowUH4xQK-FxX` | ไม่ได้ทดสอบรอบนี้ |
-| `KPI_WEB_APP_URL`, `PF_WEBAPP_URL` | — | **ยังไม่มี URL — คงค่าว่างไว้** |
+| `KPI_WEB_APP_URL` (KPI70.gs) | `AKfycbzezVYrZszRyoPbmRzUg_Dwuc_Nwy6oTuCbBooS_RbIOUfygPaHvpusSaV3-JArfCpYlA` | ✅ 200 (`?action=kpi&fy=2570`) · `fiscalYear: 2570` · keys `success, fiscalYear, timestamp, kpi, budget` · `kpi.items` 33 ตัวชี้วัด · เดือน ต.ค. 69–ก.ย. 70 · **ยังไม่มีผลงานรายเดือน** (kpiMonthly ว่างทุกตัว) · ยังไม่กำหนดเป้า 17 ตัว · `budget.tab = Budget Control70`, 79 โครงการ แต่ **`budget.fiscalYear = 2569`** (อ่านจากชื่อแผนแถวบนของแท็บ — ต้องตรวจว่าชื่อแผนในชีตยังเป็นปี 2569 หรือข้อมูลยังเป็นปีเก่า) |
+| `PF_WEBAPP_URL` | — | **ยังไม่มี URL — คงค่าว่างไว้** |
 
 URL ที่ **ห้ามใช้แล้ว**:
 - `AKfycbzbWVxL0JqeaGBUP0pezOWVjCt_9Yx9vwYrKlcGfD2Ul6-sRrSF_egrE6P04MAbrR6U` — คืน 404 (deployment ถูกลบ/ปิดแล้ว)
