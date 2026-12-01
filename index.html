@@ -3527,7 +3527,7 @@ const TPS_SHEET_ID = '1yfjMsHAHTiDxpYgb2MvcI-k_KKBlvCkiUQnQPH-tEl0';
 const KPI_SHEET_NAME = 'KPI69';
 // ★ KPI ปีงบ 2570: Web App จาก apps-script/KPI70.gs (อ่านแท็บ KPI70 ในชีต "KPI SELAPHUM-70")
 //   Deploy แล้วนำ URL ที่ลงท้าย /exec มาใส่ด้านล่าง · ถ้าเว้นว่าง แท็บ KPI จะใช้ข้อมูลปี 2569 ชุดเดิม
-const KPI_WEB_APP_URL = '';
+const KPI_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzezVYrZszRyoPbmRzUg_Dwuc_Nwy6oTuCbBooS_RbIOUfygPaHvpusSaV3-JArfCpYlA/exec';
 const KPI_FISCAL_YEAR = 2570;
 let KPI_MODE_70 = false;      // true เมื่อโหลด KPI70 สำเร็จ
 let kpiMonthLabels = null;    // ป้ายเดือนของ KPI (ต.ค. 69 … ก.ย. 70)
@@ -3718,13 +3718,24 @@ function showLoading(show,text){
 // ERP tab switching handled by main tab system
 // ==================== LOAD FROM GS WEB APP ====================
 // ==================== LOAD KPI70 (ปีงบ 2570) ====================
+function slpKpiNote(ok, msg) {
+    try { slpFyNote('tab-erp-kpi', { fy: ok ? KPI_FISCAL_YEAR : null, period: msg, warnings: ok ? [] : ['ยังแสดง KPI ปี 2569 ชุดเดิม'] }, 'KPI70'); } catch (e) {}
+}
 async function loadKPI70() {
     if (!KPI_WEB_APP_URL) { console.log('⚠️ KPI_WEB_APP_URL ยังไม่ได้ตั้งค่า — ใช้ KPI ปี 2569 เดิม'); return false; }
     try {
         const resp = await fetch(KPI_WEB_APP_URL + '?action=kpi&fy=' + KPI_FISCAL_YEAR, { redirect: 'follow' });
-        if (!resp.ok) { console.error('❌ KPI70 HTTP', resp.status); return false; }
-        const json = await resp.json();
-        if (!json.success || !json.kpi || !json.kpi.items) { console.error('❌ KPI70 API error:', json.error); return false; }
+        if (!resp.ok) { console.error('❌ KPI70 HTTP', resp.status); slpKpiNote(false, 'โหลด KPI70 ไม่สำเร็จ (HTTP ' + resp.status + ')'); return false; }
+        const txt = await resp.text();
+        let json;
+        try { json = JSON.parse(txt); } catch (eP) {
+            console.error('❌ KPI70 ไม่ได้ตอบเป็น JSON:', txt.slice(0, 200));
+            slpKpiNote(false, 'KPI70 ไม่ได้ตอบเป็น JSON — ตรวจสิทธิ์ Web App ให้เป็น "ทุกคน"'); return false;
+        }
+        if (!json.success || !json.kpi || !json.kpi.items) {
+            console.error('❌ KPI70 API error:', json.error || json);
+            slpKpiNote(false, 'KPI70 ตอบกลับผิดรูปแบบ: ' + (json.error || (json.kpi && json.kpi.error) || 'ไม่พบ kpi.items — URL นี้อาจไม่ใช่สคริปต์ KPI70.gs')); return false;
+        }
         KPI_MODE_70 = true;
         kpiData = json.kpi.items;
         kpiMonthlyData = {};
@@ -3744,6 +3755,9 @@ async function loadKPI70() {
         const ovT = document.getElementById('ov_kpiTotal');
         if (ovT) ovT.textContent = 'จาก ' + kpiData.length + ' ตัวชี้วัด';
         console.log('✅ KPI70 loaded:', kpiData.length, 'ตัวชี้วัด');
+        var kw = json.kpi.warnings || [], noT = kw.filter(function (w) { return /ยังไม่มีเป้าหมาย/.test(w); }).length;
+        var other = kw.filter(function (w) { return !/ยังไม่มีเป้าหมาย/.test(w); });
+        slpKpiNote(true, kpiData.length + ' ตัวชี้วัด' + (noT ? ' · ยังไม่กำหนดเป้า ' + noT + ' ตัวชี้วัด' : '') + (other.length ? ' · ' + other.join(' · ') : ''));
         // ===== Budget Control70 (แผนงบประมาณ) =====
         const bj = json.budget;
         if (bj && bj.projects && !bj.error) {
@@ -3768,6 +3782,7 @@ async function loadKPI70() {
         return true;
     } catch (err) {
         console.error('❌ KPI70 fetch error:', err.message || err);
+        slpKpiNote(false, 'เรียก KPI70 ไม่สำเร็จ: ' + (err.message || err));
         return false;
     }
 }
