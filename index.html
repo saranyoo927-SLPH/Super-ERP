@@ -31,7 +31,33 @@
     var ZERO = true, T0 = Date.now(), pending = 0, lastChange = Date.now();
     var GRACE = 2500, QUIET = 500, CAP = 45000;
     var zCharts = [], zText = new Map(), zBars = new Map(), mo = null;
+    var emptyEls = [];   // พื้นที่ที่โหลดสำเร็จแต่ "ยังไม่มีข้อมูลปีนี้" → ค้างเป็น 0 ถาวร
+    function inEmpty(node) { var el = node && (node.nodeType === 1 ? node : node.parentElement); return !!el && emptyEls.some(function (e) { return e.contains(el); }); }
     window.SLP_LOADING = function () { return ZERO; };
+    function applyEmpty(root) {
+      if (!root) return;
+      var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), n, list = [];
+      while ((n = w.nextNode())) list.push(n);
+      list.forEach(function (t) {
+        var el = t.parentElement; if (!el || el.closest('script,style,h1,h2,h3,h4,h5,th,button,.slp-fy-note,.erp-card-title,.nt-lbl,.s-label')) return;
+        var z = zeroStr(t.nodeValue); if (z !== null) t.nodeValue = z;
+      });
+      root.querySelectorAll('[style*="width"]').forEach(function (e) { if (/%$/.test(e.style.width)) e.style.width = '0%'; });
+      root.querySelectorAll('canvas').forEach(function (c) {
+        var ch = Base.getChart && Base.getChart(c); if (!ch) return;
+        ch.data.datasets.forEach(function (ds) { if (Array.isArray(ds.data)) ds.data = ds.data.map(zeroOf); });
+        try { ch.update(); } catch (e) {}
+      });
+    }
+    /** โหลดสำเร็จแต่ชีตยังไม่มีข้อมูลของปีนี้ → ให้พื้นที่นี้แสดง 0 (ไม่ย้อนไปใช้ตัวเลขปีเก่า) */
+    window.SLP_EMPTY = function (target) {
+      var el = typeof target === 'string' ? document.getElementById(target) : target;
+      if (!el || emptyEls.indexOf(el) >= 0) return;
+      emptyEls.push(el);
+      new MutationObserver(function () { if (!ZERO) { clearTimeout(el.$slpT); el.$slpT = setTimeout(function () { applyEmpty(el); }, 30); } })
+        .observe(el, { childList: true, subtree: true, characterData: true });
+      if (!ZERO) applyEmpty(el);
+    };
     window.SLP_ZERO_DEBUG = function () { return { inScope: inScope, zeroStr: zeroStr, tracked: zText.size }; };
 
     // ---------- 1) นับคำขอข้อมูลที่ยังค้าง ----------
@@ -60,7 +86,10 @@
       var Base = window.Chart;
       var Z = class extends Base {
         constructor(item, cfg) {
-          var stash = null;
+          var stash = null, cv = item && (item.canvas || item);
+          if (!ZERO && cfg && cfg.data && Array.isArray(cfg.data.datasets) && cv && cv.nodeType === 1 && inEmpty(cv)) {
+            cfg.data.datasets.forEach(function (ds) { if (ds && Array.isArray(ds.data)) ds.data = ds.data.map(zeroOf); });
+          }
           if (ZERO && cfg && cfg.data && Array.isArray(cfg.data.datasets)) {
             stash = cfg.data.datasets.map(function (ds) {
               if (!ds || !Array.isArray(ds.data)) return null;
@@ -139,13 +168,13 @@
     function finish() {
       if (!ZERO) return; ZERO = false;
       if (mo) mo.disconnect();
-      zText.forEach(function (rec, n) { if (n.isConnected && n.nodeValue === rec.zero) n.nodeValue = rec.orig; });
+      zText.forEach(function (rec, n) { if (n.isConnected && n.nodeValue === rec.zero && !inEmpty(n)) n.nodeValue = rec.orig; });
       zText.clear();
-      zBars.forEach(function (rec, el) { if (el.isConnected && el.style.width === '0%') el.style.width = rec.orig; });
+      zBars.forEach(function (rec, el) { if (el.isConnected && el.style.width === '0%' && !inEmpty(el)) el.style.width = rec.orig; });
       zBars.clear();
       zCharts.forEach(function (ch) {
         try {
-          if (!ch.canvas || Base.getChart(ch.canvas) !== ch) return;
+          if (!ch.canvas || Base.getChart(ch.canvas) !== ch || inEmpty(ch.canvas)) return;
           var changed = false;
           (ch.$slpStash || []).forEach(function (st, i) {
             var ds = ch.data.datasets[i];
@@ -156,6 +185,7 @@
       });
       zCharts = [];
       if (badge) badge.remove();
+      emptyEls.forEach(applyEmpty);
       try { window.dispatchEvent(new Event('resize')); } catch (e) {}
       console.log('✅ SLP: โหลดข้อมูลเสร็จ แสดงค่าจริง (' + ((Date.now() - T0) / 1000).toFixed(1) + ' วินาที)');
     }
@@ -1369,6 +1399,7 @@ html body .nt-insight.warn .slp-i,html body .nt-insight .slp-i[data-k="warning"]
 #header .w-10.h-10.bg-indigo-600{background:linear-gradient(135deg,#059669,#10b981)!important}
 </style>
  <style id="slp-fy">
+html body table .nt-pill{position:static !important;top:auto !important;right:auto !important;display:inline-flex !important}
 .slp-fy-note{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:0 0 12px;padding:7px 12px;border-radius:10px;font-size:12.5px;
  background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46}
 .slp-fy-note.old{background:#fffbeb;border-color:#fde68a;color:#92400e}
@@ -3455,10 +3486,12 @@ function slpFyNote(tabId, src, name) {
             var w = document.createTreeWalker(h, NodeFilter.SHOW_TEXT), n;
             while ((n = w.nextNode())) {
                 var t = n.nodeValue.replace(/(ปีงบ(?:ประมาณ)?|ปี)(\s*)25\d\d(?![\d–\-])/g, function (m0, p1, p2) { return p1 + p2 + fy; });
+                if (src.quarter) t = t.replace(/\bQ\d\/25\d\d/g, 'Q' + src.quarter + '/' + fy);
                 if (t !== n.nodeValue) n.nodeValue = t;
             }
         });
         var warn = (src.warnings || []).filter(Boolean);
+        if (src.monthsFilled === 0) warn.push('ชีตยังไม่มีผลการดำเนินงานของปีงบ ' + fy + ' จึงแสดงเป็น 0');
         el.classList.toggle('old', !!old || warn.length > 0);
         el.innerHTML = '<b>' + (name || 'ข้อมูล') + '</b> · ปีงบ ' + (fy || '–') + (src.period ? ' · ' + src.period : '') +
             (old ? ' — <span>ชีตปี ' + NHSO_FISCAL_YEAR + ' ยังไม่มีข้อมูลปีงบ ' + NHSO_FISCAL_YEAR + ' จึงแสดงข้อมูลปี ' + fy + '</span>' : '') +
@@ -6374,7 +6407,14 @@ async function loadFinanceFromGAS() {
     try {
         console.log('🔄 Finance: โหลดจาก gviz...');
         var json = null, D7 = await d70Get();
-        if (D7 && D7.fin && D7.fin.table) { json = D7.fin; console.log('🔄 Finance: ใช้ Data70', D7.fin.fy); }
+        if (D7 && D7.fin && D7.fin.table) {
+            json = D7.fin; console.log('🔄 Finance: ใช้ Data70', D7.fin.fy);
+            if (D7.fin.monthsFilled === 0) {
+                console.log('Finance: ชีตปี', D7.fin.fy, 'ยังไม่มีผลการดำเนินงาน → แสดง 0');
+                if (window.SLP_EMPTY) { SLP_EMPTY('tab-finance'); SLP_EMPTY('erpOvFinance'); }
+                return;
+            }
+        }
         else {
             var url = 'https://docs.google.com/spreadsheets/d/' + FIN_SHEET_ID + '/gviz/tq?tqx=out:json&sheet=' + encodeURIComponent(FIN_SHEET_NAME);
             var resp = await fetch(url);
@@ -6926,6 +6966,11 @@ const UC_Q4 = {
 async function fetchUnitCostSheet() {
     try {
         const D7 = await d70Get();
+        if (D7 && D7.uc && D7.uc.status === 'ok' && !D7.uc.ok) {
+            console.log('[UnitCost] Data70: ชีตยังไม่มีข้อมูลของ รพ.เสลภูมิ → แสดง 0');
+            if (window.SLP_EMPTY) { SLP_EMPTY('tab-unitcost'); SLP_EMPTY('erpOvOPDbody'); SLP_EMPTY('erpOvIPDbody'); }
+            return null;
+        }
         if (D7 && D7.uc && D7.uc.ok && D7.uc.data && D7.uc.data.length) {
             console.log('[UnitCost] ✅ Data70', D7.uc.period, D7.uc.count, 'rows');
             return D7.uc.data;
