@@ -24,6 +24,162 @@
     Chart.defaults.elements.bar.borderRadius = 4;
   }
   </script>
+  <script id="slp-zero">
+  /* SLP ZERO-UNTIL-LOADED: ระหว่างโหลดข้อมูล ทุกแท็บแสดงตัวเลขเป็น 0 (ทั้งการ์ด ตาราง และกราฟ)
+     เมื่อคำขอข้อมูลไปยัง Google (Apps Script / Sheets) เสร็จทั้งหมด จึงแสดงค่าที่โหลดได้จริง */
+  (function () {
+    var ZERO = true, T0 = Date.now(), pending = 0, lastChange = Date.now();
+    var GRACE = 2500, QUIET = 500, CAP = 45000;
+    var zCharts = [], zText = new Map(), zBars = new Map(), mo = null;
+    window.SLP_LOADING = function () { return ZERO; };
+    window.SLP_ZERO_DEBUG = function () { return { inScope: inScope, zeroStr: zeroStr, tracked: zText.size }; };
+
+    // ---------- 1) นับคำขอข้อมูลที่ยังค้าง ----------
+    var HOST = /script\.google(usercontent)?\.com|docs\.google\.com\/spreadsheets/;
+    if (window.fetch) {
+      var of = window.fetch;
+      window.fetch = function (u) {
+        var url = typeof u === 'string' ? u : (u && u.url) || '';
+        if (!HOST.test(url)) return of.apply(this, arguments);
+        pending++; lastChange = Date.now();
+        var done = function () { pending = Math.max(0, pending - 1); lastChange = Date.now(); };
+        return of.apply(this, arguments).then(function (r) {
+          // นับจนกว่าอ่าน body เสร็จ
+          var c = r.clone(); c.text().then(done, done); return r;
+        }, function (e) { done(); throw e; });
+      };
+    }
+
+    // ---------- 2) กราฟ: ระหว่างโหลดให้ข้อมูลทุกชุดเป็น 0 ----------
+    function zeroOf(v) {
+      if (typeof v === 'number') return 0;
+      if (v && typeof v === 'object' && !Array.isArray(v)) { var o = Object.assign({}, v); if (typeof o.y === 'number') o.y = 0; if (typeof o.r === 'number') o.r = 0; if (typeof o.x === 'number' && typeof o.y !== 'number') o.x = 0; return o; }
+      return v;
+    }
+    if (window.Chart) {
+      var Base = window.Chart;
+      var Z = class extends Base {
+        constructor(item, cfg) {
+          var stash = null;
+          if (ZERO && cfg && cfg.data && Array.isArray(cfg.data.datasets)) {
+            stash = cfg.data.datasets.map(function (ds) {
+              if (!ds || !Array.isArray(ds.data)) return null;
+              var orig = ds.data; ds.data = orig.map(zeroOf); return { orig: orig, zero: ds.data };
+            });
+          }
+          super(item, cfg);
+          if (stash) { this.$slpStash = stash; zCharts.push(this); }
+        }
+      };
+      window.Chart = Z;
+    }
+
+    // ---------- 3) ตัวเลขในหน้า ----------
+    var SKIP = 'script,style,th,button,option,select,label,a,h1,h2,h3,h4,h5,.tab-btn,.sub-nav-btn,.erp-card-title,.nt-lbl,.compact-label,.s-label,.slp-fy-note,.slp-zero-badge,#slpSidebar,.ai-modal-overlay,.section-title,.ov-label';
+    var TOK = /(^|[^\w.ก-๙])([+\-−]?)(\d[\d,]*(?:\.\d+)?)(?![\dA-JLN-Za-z]|[.,]\d|\/\s*25\d\d)/g;
+    function isYear(n) { return /^25\d\d$/.test(n) || /^20\d\d$/.test(n); }
+    function zeroStr(t) {
+      if (!t || !/\d/.test(t)) return null;
+      var out = t.replace(TOK, function (m0, pre, sign, num, off) {
+        if (isYear(num.replace(/,/g, ''))) return m0;
+        // รหัสข้อขึ้นต้นข้อความ เช่น "1.3.1 Unit Cost" / "2.1 ความสามารถ" → คงไว้
+        if (!sign && /^\d{1,2}(\.\d)+$/.test(num) && /^\s*$/.test(t.slice(0, off)) && /^\s+[ก-๙A-Za-z]/.test(t.slice(off + m0.length))) return m0;
+        var dec = (num.split('.')[1] || '').length;
+        return pre + (dec ? (0).toFixed(dec) : '0');
+      });
+      return out === t ? null : out;
+    }
+    function inScope(el) {
+      if (!el || !el.closest) return false;
+      if (!el.closest('.tab-content')) return false;
+      if (el.closest(SKIP)) return false;
+      return true;
+    }
+    function zeroNode(n) {
+      if (!ZERO || n.nodeType !== 3) return;
+      var rec = zText.get(n);
+      if (rec && n.nodeValue === rec.zero) return;           // เป็นค่าที่เราเขียนเอง
+      var el = n.parentElement; if (!inScope(el)) return;
+      var z = zeroStr(n.nodeValue);
+      if (z === null) { if (rec) zText.delete(n); return; }
+      zText.set(n, { orig: n.nodeValue, zero: z });
+      n.nodeValue = z;
+    }
+    // แถบความคืบหน้า (width: xx%) → 0% ระหว่างโหลด
+    function zeroBar(el) {
+      if (!ZERO || el.nodeType !== 1 || !el.style) return;
+      var w = el.style.width, rec = zBars.get(el);
+      if (!w || !/%$/.test(w) || w === '0%' || parseFloat(w) === 0) return;
+      if (!el.closest('.tab-content') || el.closest('#slpSidebar')) return;
+      zBars.set(el, { orig: w }); el.style.width = '0%';
+    }
+    function walk(root) {
+      if (!root) return;
+      if (root.nodeType === 3) return zeroNode(root);
+      if (root.nodeType !== 1) return;
+      zeroBar(root); if (root.querySelectorAll) root.querySelectorAll('[style*="width"]').forEach(zeroBar);
+      var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), n, list = [];
+      while ((n = w.nextNode())) list.push(n);
+      list.forEach(zeroNode);
+    }
+
+    // ---------- 4) ป้ายกำลังโหลด ----------
+    var badge = null;
+    function showBadge() {
+      badge = document.createElement('div'); badge.className = 'slp-zero-badge';
+      badge.innerHTML = '<span class="slp-zero-spin"></span>กำลังโหลดข้อมูล…';
+      document.body.appendChild(badge);
+      var st = document.createElement('style');
+      st.textContent = '.slp-zero-badge{position:fixed;right:18px;bottom:18px;z-index:9999;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:#065f46;color:#fff;font:500 13px Sarabun,system-ui,sans-serif;box-shadow:0 6px 20px rgba(6,95,70,.25)}' +
+        '.slp-zero-spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:slpspin .8s linear infinite}@keyframes slpspin{to{transform:rotate(360deg)}}@media print{.slp-zero-badge{display:none}}';
+      document.head.appendChild(st);
+    }
+
+    // ---------- 5) จบการโหลด → แสดงค่าจริง ----------
+    function finish() {
+      if (!ZERO) return; ZERO = false;
+      if (mo) mo.disconnect();
+      zText.forEach(function (rec, n) { if (n.isConnected && n.nodeValue === rec.zero) n.nodeValue = rec.orig; });
+      zText.clear();
+      zBars.forEach(function (rec, el) { if (el.isConnected && el.style.width === '0%') el.style.width = rec.orig; });
+      zBars.clear();
+      zCharts.forEach(function (ch) {
+        try {
+          if (!ch.canvas || Base.getChart(ch.canvas) !== ch) return;
+          var changed = false;
+          (ch.$slpStash || []).forEach(function (st, i) {
+            var ds = ch.data.datasets[i];
+            if (st && ds && ds.data === st.zero) { ds.data = st.orig; changed = true; }
+          });
+          if (changed) ch.update();
+        } catch (e) {}
+      });
+      zCharts = [];
+      if (badge) badge.remove();
+      try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+      console.log('✅ SLP: โหลดข้อมูลเสร็จ แสดงค่าจริง (' + ((Date.now() - T0) / 1000).toFixed(1) + ' วินาที)');
+    }
+    function tick() {
+      var now = Date.now();
+      if ((now - T0 > GRACE && pending === 0 && now - lastChange > QUIET) || now - T0 > CAP) return finish();
+      setTimeout(tick, 200);
+    }
+    document.addEventListener('DOMContentLoaded', function () {
+      showBadge();
+      walk(document.body);
+      mo = new MutationObserver(function (ms) {
+        if (!ZERO) return;
+        ms.forEach(function (m) {
+          if (m.type === 'characterData') zeroNode(m.target);
+          else if (m.type === 'attributes') zeroBar(m.target);
+          else m.addedNodes.forEach(walk);
+        });
+      });
+      mo.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['style'] });
+      tick();
+    });
+  })();
+  </script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/docx/8.5.0/docx.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
   <style>
