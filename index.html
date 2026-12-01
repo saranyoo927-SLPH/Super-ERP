@@ -4029,7 +4029,7 @@ function renderNHSOBilling() {
                     <td class="num">${fmt(r.ttmComp)}</td>
                     <td class="num">${fmt(r.pcTotal)}</td>
                     <td class="num">${fmt(r.prosTotal)}</td>
-                    <td class="num">${fmt(r.rh)}</td>
+                    <td class="num">${fmt(r.thalassemia)}</td>
                 </tr>`).join('')}
             <tr class="total-row">
                 <td>รวม</td>
@@ -4044,7 +4044,7 @@ function renderNHSOBilling() {
                 <td class="num">${fmt(s.totalTtm)}</td>
                 <td class="num">${fmt(s.totalPc)}</td>
                 <td class="num">${fmt(s.totalPros)}</td>
-                <td class="num">${fmt(s.totalRh)}</td>
+                <td class="num">${fmt(s.totalTlm != null ? s.totalTlm : m.reduce((t, r) => t + (Number(r.thalassemia) || 0), 0))}</td>
             </tr>
             </tbody>`);
     }
