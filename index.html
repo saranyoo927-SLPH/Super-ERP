@@ -31,7 +31,33 @@
     var ZERO = true, T0 = Date.now(), pending = 0, lastChange = Date.now();
     var GRACE = 2500, QUIET = 500, CAP = 45000;
     var zCharts = [], zText = new Map(), zBars = new Map(), mo = null;
+    var emptyEls = [];   // พื้นที่ที่โหลดสำเร็จแต่ "ยังไม่มีข้อมูลปีนี้" → ค้างเป็น 0 ถาวร
+    function inEmpty(node) { var el = node && (node.nodeType === 1 ? node : node.parentElement); return !!el && emptyEls.some(function (e) { return e.contains(el); }); }
     window.SLP_LOADING = function () { return ZERO; };
+    function applyEmpty(root) {
+      if (!root) return;
+      var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), n, list = [];
+      while ((n = w.nextNode())) list.push(n);
+      list.forEach(function (t) {
+        var el = t.parentElement; if (!el || el.closest('script,style,h1,h2,h3,h4,h5,th,button,.slp-fy-note,.erp-card-title,.nt-lbl,.s-label')) return;
+        var z = zeroStr(t.nodeValue); if (z !== null) t.nodeValue = z;
+      });
+      root.querySelectorAll('[style*="width"]').forEach(function (e) { if (/%$/.test(e.style.width)) e.style.width = '0%'; });
+      root.querySelectorAll('canvas').forEach(function (c) {
+        var ch = Base.getChart && Base.getChart(c); if (!ch) return;
+        ch.data.datasets.forEach(function (ds) { if (Array.isArray(ds.data)) ds.data = ds.data.map(zeroOf); });
+        try { ch.update(); } catch (e) {}
+      });
+    }
+    /** โหลดสำเร็จแต่ชีตยังไม่มีข้อมูลของปีนี้ → ให้พื้นที่นี้แสดง 0 (ไม่ย้อนไปใช้ตัวเลขปีเก่า) */
+    window.SLP_EMPTY = function (target) {
+      var el = typeof target === 'string' ? document.getElementById(target) : target;
+      if (!el || emptyEls.indexOf(el) >= 0) return;
+      emptyEls.push(el);
+      new MutationObserver(function () { if (!ZERO) { clearTimeout(el.$slpT); el.$slpT = setTimeout(function () { applyEmpty(el); }, 30); } })
+        .observe(el, { childList: true, subtree: true, characterData: true });
+      if (!ZERO) applyEmpty(el);
+    };
     window.SLP_ZERO_DEBUG = function () { return { inScope: inScope, zeroStr: zeroStr, tracked: zText.size }; };
 
     // ---------- 1) นับคำขอข้อมูลที่ยังค้าง ----------
@@ -60,7 +86,10 @@
       var Base = window.Chart;
       var Z = class extends Base {
         constructor(item, cfg) {
-          var stash = null;
+          var stash = null, cv = item && (item.canvas || item);
+          if (!ZERO && cfg && cfg.data && Array.isArray(cfg.data.datasets) && cv && cv.nodeType === 1 && inEmpty(cv)) {
+            cfg.data.datasets.forEach(function (ds) { if (ds && Array.isArray(ds.data)) ds.data = ds.data.map(zeroOf); });
+          }
           if (ZERO && cfg && cfg.data && Array.isArray(cfg.data.datasets)) {
             stash = cfg.data.datasets.map(function (ds) {
               if (!ds || !Array.isArray(ds.data)) return null;
@@ -139,13 +168,13 @@
     function finish() {
       if (!ZERO) return; ZERO = false;
       if (mo) mo.disconnect();
-      zText.forEach(function (rec, n) { if (n.isConnected && n.nodeValue === rec.zero) n.nodeValue = rec.orig; });
+      zText.forEach(function (rec, n) { if (n.isConnected && n.nodeValue === rec.zero && !inEmpty(n)) n.nodeValue = rec.orig; });
       zText.clear();
-      zBars.forEach(function (rec, el) { if (el.isConnected && el.style.width === '0%') el.style.width = rec.orig; });
+      zBars.forEach(function (rec, el) { if (el.isConnected && el.style.width === '0%' && !inEmpty(el)) el.style.width = rec.orig; });
       zBars.clear();
       zCharts.forEach(function (ch) {
         try {
-          if (!ch.canvas || Base.getChart(ch.canvas) !== ch) return;
+          if (!ch.canvas || Base.getChart(ch.canvas) !== ch || inEmpty(ch.canvas)) return;
           var changed = false;
           (ch.$slpStash || []).forEach(function (st, i) {
             var ds = ch.data.datasets[i];
@@ -156,6 +185,7 @@
       });
       zCharts = [];
       if (badge) badge.remove();
+      emptyEls.forEach(applyEmpty);
       try { window.dispatchEvent(new Event('resize')); } catch (e) {}
       console.log('✅ SLP: โหลดข้อมูลเสร็จ แสดงค่าจริง (' + ((Date.now() - T0) / 1000).toFixed(1) + ' วินาที)');
     }
@@ -1369,6 +1399,7 @@ html body .nt-insight.warn .slp-i,html body .nt-insight .slp-i[data-k="warning"]
 #header .w-10.h-10.bg-indigo-600{background:linear-gradient(135deg,#059669,#10b981)!important}
 </style>
  <style id="slp-fy">
+html body table .nt-pill{position:static !important;top:auto !important;right:auto !important;display:inline-flex !important}
 .slp-fy-note{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:0 0 12px;padding:7px 12px;border-radius:10px;font-size:12.5px;
  background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46}
 .slp-fy-note.old{background:#fffbeb;border-color:#fde68a;color:#92400e}
@@ -1981,8 +2012,8 @@ html body .nt-insight.warn .slp-i,html body .nt-insight .slp-i[data-k="warning"]
 <!-- ROW 4: กราฟ -->
 <div class="ov-label">กราฟสรุป</div>
 <div class="ov-g2">
-    <div class="erp-card"><div class="erp-card-head"><div class="erp-card-title">📈 รายรับ SMT รายเดือน</div></div><div class="erp-card-body"><canvas id="ov_revenueChart" height="240"></canvas></div></div>
-    <div class="erp-card"><div class="erp-card-head"><div class="erp-card-title">🏥 สัดส่วนกองทุน (เรียกเก็บ)</div></div><div class="erp-card-body"><canvas id="ov_billingPie" height="240"></canvas></div></div>
+    <div class="erp-card"><div class="erp-card-head"><div class="erp-card-title">📈 รายรับ SMT รายเดือน (เงินโอนสุทธิ)</div></div><div class="erp-card-body"><canvas id="ov_revenueChart" height="240"></canvas></div></div>
+    <div class="erp-card"><div class="erp-card-head"><div class="erp-card-title">🏥 สัดส่วนกองทุน (เงินโอน SMT)</div></div><div class="erp-card-body"><canvas id="ov_billingPie" height="240"></canvas></div></div>
 </div>
 <div class="ov-g2">
     <div class="erp-card"><div class="erp-card-head"><div class="erp-card-title">💡 สถานะ KPI 5 ยุทธศาสตร์</div></div><div class="erp-card-body"><div class="erp-strat-list" id="ov_stratList"></div></div></div>
@@ -3455,10 +3486,12 @@ function slpFyNote(tabId, src, name) {
             var w = document.createTreeWalker(h, NodeFilter.SHOW_TEXT), n;
             while ((n = w.nextNode())) {
                 var t = n.nodeValue.replace(/(ปีงบ(?:ประมาณ)?|ปี)(\s*)25\d\d(?![\d–\-])/g, function (m0, p1, p2) { return p1 + p2 + fy; });
+                if (src.quarter) t = t.replace(/\bQ\d\/25\d\d/g, 'Q' + src.quarter + '/' + fy);
                 if (t !== n.nodeValue) n.nodeValue = t;
             }
         });
         var warn = (src.warnings || []).filter(Boolean);
+        if (src.monthsFilled === 0) warn.push('ชีตยังไม่มีผลการดำเนินงานของปีงบ ' + fy + ' จึงแสดงเป็น 0');
         el.classList.toggle('old', !!old || warn.length > 0);
         el.innerHTML = '<b>' + (name || 'ข้อมูล') + '</b> · ปีงบ ' + (fy || '–') + (src.period ? ' · ' + src.period : '') +
             (old ? ' — <span>ชีตปี ' + NHSO_FISCAL_YEAR + ' ยังไม่มีข้อมูลปีงบ ' + NHSO_FISCAL_YEAR + ' จึงแสดงข้อมูลปี ' + fy + '</span>' : '') +
@@ -3494,7 +3527,7 @@ const TPS_SHEET_ID = '1yfjMsHAHTiDxpYgb2MvcI-k_KKBlvCkiUQnQPH-tEl0';
 const KPI_SHEET_NAME = 'KPI69';
 // ★ KPI ปีงบ 2570: Web App จาก apps-script/KPI70.gs (อ่านแท็บ KPI70 ในชีต "KPI SELAPHUM-70")
 //   Deploy แล้วนำ URL ที่ลงท้าย /exec มาใส่ด้านล่าง · ถ้าเว้นว่าง แท็บ KPI จะใช้ข้อมูลปี 2569 ชุดเดิม
-const KPI_WEB_APP_URL = '';
+const KPI_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzezVYrZszRyoPbmRzUg_Dwuc_Nwy6oTuCbBooS_RbIOUfygPaHvpusSaV3-JArfCpYlA/exec';
 const KPI_FISCAL_YEAR = 2570;
 let KPI_MODE_70 = false;      // true เมื่อโหลด KPI70 สำเร็จ
 let kpiMonthLabels = null;    // ป้ายเดือนของ KPI (ต.ค. 69 … ก.ย. 70)
@@ -3685,13 +3718,24 @@ function showLoading(show,text){
 // ERP tab switching handled by main tab system
 // ==================== LOAD FROM GS WEB APP ====================
 // ==================== LOAD KPI70 (ปีงบ 2570) ====================
+function slpKpiNote(ok, msg) {
+    try { slpFyNote('tab-erp-kpi', { fy: ok ? KPI_FISCAL_YEAR : null, period: msg, warnings: ok ? [] : ['ยังแสดง KPI ปี 2569 ชุดเดิม'] }, 'KPI70'); } catch (e) {}
+}
 async function loadKPI70() {
     if (!KPI_WEB_APP_URL) { console.log('⚠️ KPI_WEB_APP_URL ยังไม่ได้ตั้งค่า — ใช้ KPI ปี 2569 เดิม'); return false; }
     try {
         const resp = await fetch(KPI_WEB_APP_URL + '?action=kpi&fy=' + KPI_FISCAL_YEAR, { redirect: 'follow' });
-        if (!resp.ok) { console.error('❌ KPI70 HTTP', resp.status); return false; }
-        const json = await resp.json();
-        if (!json.success || !json.kpi || !json.kpi.items) { console.error('❌ KPI70 API error:', json.error); return false; }
+        if (!resp.ok) { console.error('❌ KPI70 HTTP', resp.status); slpKpiNote(false, 'โหลด KPI70 ไม่สำเร็จ (HTTP ' + resp.status + ')'); return false; }
+        const txt = await resp.text();
+        let json;
+        try { json = JSON.parse(txt); } catch (eP) {
+            console.error('❌ KPI70 ไม่ได้ตอบเป็น JSON:', txt.slice(0, 200));
+            slpKpiNote(false, 'KPI70 ไม่ได้ตอบเป็น JSON — ตรวจสิทธิ์ Web App ให้เป็น "ทุกคน"'); return false;
+        }
+        if (!json.success || !json.kpi || !json.kpi.items) {
+            console.error('❌ KPI70 API error:', json.error || json);
+            slpKpiNote(false, 'KPI70 ตอบกลับผิดรูปแบบ: ' + (json.error || (json.kpi && json.kpi.error) || 'ไม่พบ kpi.items — URL นี้อาจไม่ใช่สคริปต์ KPI70.gs')); return false;
+        }
         KPI_MODE_70 = true;
         kpiData = json.kpi.items;
         kpiMonthlyData = {};
@@ -3711,6 +3755,9 @@ async function loadKPI70() {
         const ovT = document.getElementById('ov_kpiTotal');
         if (ovT) ovT.textContent = 'จาก ' + kpiData.length + ' ตัวชี้วัด';
         console.log('✅ KPI70 loaded:', kpiData.length, 'ตัวชี้วัด');
+        var kw = json.kpi.warnings || [], noT = kw.filter(function (w) { return /ยังไม่มีเป้าหมาย/.test(w); }).length;
+        var other = kw.filter(function (w) { return !/ยังไม่มีเป้าหมาย/.test(w); });
+        slpKpiNote(true, kpiData.length + ' ตัวชี้วัด' + (noT ? ' · ยังไม่กำหนดเป้า ' + noT + ' ตัวชี้วัด' : '') + (other.length ? ' · ' + other.join(' · ') : ''));
         // ===== Budget Control70 (แผนงบประมาณ) =====
         const bj = json.budget;
         if (bj && bj.projects && !bj.error) {
@@ -3735,6 +3782,7 @@ async function loadKPI70() {
         return true;
     } catch (err) {
         console.error('❌ KPI70 fetch error:', err.message || err);
+        slpKpiNote(false, 'เรียก KPI70 ไม่สำเร็จ: ' + (err.message || err));
         return false;
     }
 }
@@ -3851,6 +3899,7 @@ async function loadNHSOBilling() {
  });
  // Trigger render ของ billing tab
  if (typeof renderNHSOBilling === 'function') renderNHSOBilling();
+ try { if (typeof erpRenderOverview === 'function') erpRenderOverview(); } catch (eOv) { console.warn('overview', eOv); }
  return true;
     } catch (err) {
  console.error('❌ NHSO Billing fetch error:', err.message || err);
@@ -3995,7 +4044,7 @@ function renderNHSOBilling() {
                     <td class="num">${fmt(r.ttmComp)}</td>
                     <td class="num">${fmt(r.pcTotal)}</td>
                     <td class="num">${fmt(r.prosTotal)}</td>
-                    <td class="num">${fmt(r.rh)}</td>
+                    <td class="num">${fmt(r.thalassemia)}</td>
                 </tr>`).join('')}
             <tr class="total-row">
                 <td>รวม</td>
@@ -4010,7 +4059,7 @@ function renderNHSOBilling() {
                 <td class="num">${fmt(s.totalTtm)}</td>
                 <td class="num">${fmt(s.totalPc)}</td>
                 <td class="num">${fmt(s.totalPros)}</td>
-                <td class="num">${fmt(s.totalRh)}</td>
+                <td class="num">${fmt(s.totalTlm != null ? s.totalTlm : m.reduce((t, r) => t + (Number(r.thalassemia) || 0), 0))}</td>
             </tr>
             </tbody>`);
     }
@@ -4845,16 +4894,20 @@ function erpRenderOverview(){
  document.getElementById('ov_budgetDetail').textContent='เบิก '+fmtInt(budgetData.totalSpent)+' / '+fmtInt(budgetData.totalBudget)+' บาท'+(BUDGET_FY?' · ปีงบ '+BUDGET_FY:'');
     }
     // Revenue Chart
-    const revByMonth=monthLabels.slice(0,7).map(function(_,i){var s=0;billingFunds.forEach(function(f){s+=(f.data[i]||0)});return s;});
+    // ★ ปีงบ 2570: ใช้ SMT จาก NHSO API (เงินโอนสุทธิรายเดือน/รายกองทุน) ถ้าโหลดได้ · ไม่งั้นใช้ชุดเดิม
+    var smtLive=(nhsoBilling&&nhsoBilling.smt&&Array.isArray(nhsoBilling.smt.byMonth)&&nhsoBilling.smt.byMonth.length)?nhsoBilling.smt:null;
+    var revLabels=smtLive?smtLive.byMonth.map(function(m){return m.month}):monthLabels.slice(0,7);
+    const revByMonth=smtLive?smtLive.byMonth.map(function(m){return m.net!=null?m.net:(m.remain||0)}):monthLabels.slice(0,7).map(function(_,i){var s=0;billingFunds.forEach(function(f){s+=(f.data[i]||0)});return s;});
     createChart('ov_revenueChart','bar',{
- labels:monthLabels.slice(0,7),
+ labels:revLabels,
  datasets:[{label:'รายรับรวม (บาท)',data:revByMonth,backgroundColor:'rgba(59,130,246,.55)',borderRadius:6}]
     },{plugins:{legend:{display:false}},scales:{y:{ticks:{callback:function(v){return fmtInt(v)}}}}});
     // Billing Pie Chart (แทน KPI ตามยุทธศาสตร์)
-    var pieData=billingFunds.map(function(f){return f.data.reduce(function(a,b){return a+b},0)});
-    var pieColors=['#10b981','#3b82f6','#8b5cf6','#f43f5e','#f59e0b','#06b6d4','#f97316','#ec4899','#14b8a6'];
+    var pieFunds=smtLive&&Array.isArray(smtLive.byFund)?smtLive.byFund.filter(function(f){return (f.net||f.totalNet||0)>0}):null;
+    var pieData=pieFunds?pieFunds.map(function(f){return f.net||f.totalNet||0}):billingFunds.map(function(f){return f.data.reduce(function(a,b){return a+b},0)});
+    var pieColors=['#10b981','#3b82f6','#8b5cf6','#f43f5e','#f59e0b','#06b6d4','#f97316','#ec4899','#14b8a6','#84cc16','#ef4444','#94a3b8'];
     createChart('ov_billingPie','doughnut',{
- labels:billingFunds.map(function(f){return f.code}),
+ labels:pieFunds?pieFunds.map(function(f){return f.code}):billingFunds.map(function(f){return f.code}),
  datasets:[{data:pieData,backgroundColor:pieColors,borderWidth:0,hoverOffset:6}]
     },{plugins:{legend:{position:'right',labels:{color:'#64748b',font:{size:11},boxWidth:12,padding:8}},tooltip:{callbacks:{label:function(c){return c.label+': '+fmt(c.raw)+' บ.'}}}},cutout:'55%'});
     // KPI Strategy List
@@ -6369,7 +6422,14 @@ async function loadFinanceFromGAS() {
     try {
         console.log('🔄 Finance: โหลดจาก gviz...');
         var json = null, D7 = await d70Get();
-        if (D7 && D7.fin && D7.fin.table) { json = D7.fin; console.log('🔄 Finance: ใช้ Data70', D7.fin.fy); }
+        if (D7 && D7.fin && D7.fin.table) {
+            json = D7.fin; console.log('🔄 Finance: ใช้ Data70', D7.fin.fy);
+            if (D7.fin.monthsFilled === 0) {
+                console.log('Finance: ชีตปี', D7.fin.fy, 'ยังไม่มีผลการดำเนินงาน → แสดง 0');
+                if (window.SLP_EMPTY) { SLP_EMPTY('tab-finance'); SLP_EMPTY('erpOvFinance'); }
+                return;
+            }
+        }
         else {
             var url = 'https://docs.google.com/spreadsheets/d/' + FIN_SHEET_ID + '/gviz/tq?tqx=out:json&sheet=' + encodeURIComponent(FIN_SHEET_NAME);
             var resp = await fetch(url);
@@ -6921,6 +6981,11 @@ const UC_Q4 = {
 async function fetchUnitCostSheet() {
     try {
         const D7 = await d70Get();
+        if (D7 && D7.uc && D7.uc.status === 'ok' && !D7.uc.ok) {
+            console.log('[UnitCost] Data70: ชีตยังไม่มีข้อมูลของ รพ.เสลภูมิ → แสดง 0');
+            if (window.SLP_EMPTY) { SLP_EMPTY('tab-unitcost'); SLP_EMPTY('erpOvOPDbody'); SLP_EMPTY('erpOvIPDbody'); }
+            return null;
+        }
         if (D7 && D7.uc && D7.uc.ok && D7.uc.data && D7.uc.data.length) {
             console.log('[UnitCost] ✅ Data70', D7.uc.period, D7.uc.count, 'rows');
             return D7.uc.data;
