@@ -274,6 +274,7 @@ function buildPlanFin70(g, wantFy) {
     if (!p) continue;
     var org = d70str(row[H.OrgID]);
     if (org && org !== D70_HOSP_CODE) continue;
+    if (!d70str(row[H.GroupID])) continue;
     recs.push({
       p: p, fy: d70num(row[H.FYear]) || p.fy, sort: d70num(row[H.sort]), gid: d70str(row[H.GroupID]), name: d70str(row[H.PlanName]),
       planYear: d70num(row[H.ControlAmt]) || 0, planMonth: d70num(row[H.AmtX]) || 0, actual: d70num(row[H.AmtY]) || 0,
