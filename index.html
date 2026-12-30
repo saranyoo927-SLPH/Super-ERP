@@ -6474,7 +6474,7 @@ async function loadFinanceFromGAS() {
             else if (/รวมเงินคงเหลือทั้งสิ้น/.test(c1)) rowCashTotal = i;
             else if (/ประเภทออมทรัพย์/.test(c1)) rowCashSavings = i;
             else if (/เงินฝากคลัง/.test(c1) && rowExpTotal >= 0) rowCashTreasury = i;
-            else if (/หักภาระผูกพัน/.test(c1)) rowObligation = i;
+            else if (/^หัก\s*ภาระผูกพัน/.test(c1)) rowObligation = i; // ไม่รวมแถว "เงินคงเหลือหลังหักภาระผูกพันฯ"
         }
 
         // Pass 2: classify sub-items ตามชื่อรายการ (ไม่พึ่ง section header)
@@ -6597,7 +6597,7 @@ async function loadFinanceFromGAS() {
         var lastCash = cashTotal[mc - 1] || 0;
         var lastSavings = cashSavings[mc - 1] || 0;
         var lastTreasury = cashTreasury[mc - 1] || 0;
-        var obligation = rowObligation >= 0 ? toM(cv(rowObligation, PLAN_YEAR_COL)) : 0; // ภาระผูกพันอยู่ col D
+        var obligation = rowObligation >= 0 ? toM(cv(rowObligation, PLAN_YEAR_COL)) : 0; // ภาระผูกพันอยู่ col D (ช่องว่าง = 0 → หน้าเว็บแสดง "–")
         var netCash = Math.round((lastCash - obligation) * 100) / 100;
 
         var incPlanMonthly = mc > 0 ? Math.round((incPlanAccum / mc) * 100) / 100 : 0;
@@ -6795,6 +6795,10 @@ function applyFinanceLiveData(d) {
             var cashInsight = cashPanel.querySelector('.nt-insight');
             if (cashInsight && ov.obligation > 0) {
                 cashInsight.innerHTML = '<strong>⚠ เงินคงเหลือ ' + d.lastMonthLabel + ' = ' + ov.cashTotal.toFixed(2) + ' ลบ. แต่ภาระผูกพัน ' + ov.obligation.toFixed(2) + ' ลบ.</strong> สุทธิ = ' + ov.netCash.toFixed(2) + ' ลบ.';
+            } else if (cashInsight) {
+                // ชีตไม่มีภาระผูกพัน: ล้างข้อความตัวอย่างปี 2569 ที่ hardcode ไว้
+                cashInsight.className = 'nt-insight info';
+                cashInsight.innerHTML = '<strong>เงินคงเหลือ ' + d.lastMonthLabel + ' = ' + ov.cashTotal.toFixed(2) + ' ลบ.</strong> ยังไม่มีข้อมูลภาระผูกพันในชีต';
             }
         }
 
@@ -6959,7 +6963,7 @@ function updateFinanceOverviewCard(d) {
 
     // ภาระผูกพัน
     var obligEl = document.getElementById('erpFinObligation');
-    if (obligEl && ov.obligation > 0) obligEl.textContent = ov.obligation.toFixed(2);
+    if (obligEl) obligEl.textContent = ov.obligation > 0 ? ov.obligation.toFixed(2) : '–';
 
     console.log('✅ ERP Overview card แผนเงินบำรุง อัปเดตจาก GAS สำเร็จ');
 }
