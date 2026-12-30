@@ -57,7 +57,7 @@
 | ค่าคงที่ใน index.html | URL (`…/macros/s/<ID>/exec`) | ผลทดสอบ |
 |---|---|---|
 | `NHSO_BILLING_URL` | `AKfycbx_yyoCV0PONUepW6R4jIYP_0dkepKBdk5AGQqEN-AouPLT2LaJDfBW_axvORe6gTN2HQ` | ✅ 200 · `fiscalYear: 2570` · `version: FY2570-1` · อ่านชีต 2570 (`1tS153…`) · ข้อมูล ต.ค.69–พ.ย.69 |
-| `DATA70_URL` | `AKfycbyMOLe9Dv8tbAbDPlybZW0z1E8UekssbqQ1LMToivA_PvuGvKAIEcc9OF-qtxnQx2iPMA` | ⚠️ 200 แต่ **คืน JSON ชุดเดียวกับ Billing** (ไม่มี `tps, risk, planfin, fin, uc, hrd`) → deployment นี้ยังเป็นโค้ด Billing ไม่ใช่ `Data70.gs` ผลคือทุกแท็บที่ใช้ D70 ตกไปใช้แหล่งปี 2569 |
+| `DATA70_URL` | `AKfycbyMOLe9Dv8tbAbDPlybZW0z1E8UekssbqQ1LMToivA_PvuGvKAIEcc9OF-qtxnQx2iPMA` | ✅ 200 (`?action=all`) · เป็นโค้ด `Data70.gs` แล้ว (ตรวจ 30 ธ.ค. 2569) · คีย์ `tps, risk, planfin, uc, hrd, cost, cash, fin` · แคช 5 นาที (`&nocache=1` ข้ามแคช) |
 | `UC_WEBAPP_URL` | `AKfycbzw0rVAXiqBQQ6lQv8NWG95igDr0pcBSh6M2DJkKNOj5IRPFGQEbYeC3q6ZZxo-dvXz` | ไม่ได้ทดสอบรอบนี้ · อ่านชีต `ชีต1` |
 | `GS_WEB_APP_URL` (KPI/Budget/Risk ปี 2569) | `AKfycbyyYZaFAU-z5qAs8ZO2TtrfxyRHSMrsVV1QeOyN-xW0wYtWAWnRPqNCiEYLbY9V3yBJYQ` | ไม่ได้ทดสอบรอบนี้ |
 | `TPS__WEB_APP_URL` | `AKfycbz5crl4ztfJmbtGL9uZr5Zieyr2ILQ2rY4cskDpN1henYWer89iVwAgNQPptZV_hWRbSw` | ไม่ได้ทดสอบรอบนี้ |
@@ -81,7 +81,8 @@ instrument, cataract
 ### Data70 (FY2570) — ที่โค้ดคาดหวัง
 - `d70Get()` เรียก `DATA70_URL + '?action=all'` ครั้งเดียว แล้วทุกแท็บใช้ผลชุดเดียวกัน (`D70`)
 - keys ที่โค้ดอ่าน: `tps`, `risk`, `planfin`, `fin`, `uc`, `hrd` (แต่ละตัวมี `fy`, `period`, `warnings`)
-- **ต้อง deploy `Data70.gs` เป็น Web App ใหม่หรือแก้ deployment นี้ก่อน** แท็บ TPS/Risk/PlanFin/เงินบำรุง/Unit Cost จึงจะได้ข้อมูลปี 2570
+- deploy `Data70.gs` แล้ว (ธ.ค. 2569) แก้โค้ดครั้งต่อไปให้ออก New version บน deployment เดิม
+- ชีตต้นทาง 8 ไฟล์ตั้งการแชร์เป็น "จำกัด" (repo นี้เป็น public และรหัสชีตอยู่ใน `Data70.gs`) **ห้ามเปิดเป็น "ทุกคนที่มีลิงก์"** · Data70 อ่านด้วยสิทธิ์เจ้าของสคริปต์
 
 ### กติกาการเรียก GAS
 ```js
